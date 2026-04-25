@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sagreras">
+<title>Método Sagreras · Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=DM+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f4f0;
+    --bg3: #eceae3;
+    --txt: #1a1a18;
+    --txt2: #6b6b67;
+    --txt3: #a8a8a3;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.2);
+    --accent: #1D9E75;
+    --accent-dark: #0F6E56;
+    --accent-light: #E1F5EE;
+    --accent-text: #085041;
+    --warn: #BA7517;
+    --warn-light: #FAEEDA;
+    --warn-text: #633806;
+    --danger: #A32D2D;
+    --danger-light: #FCEBEB;
+    --r: 14px;
+    --rm: 8px;
+    --rs: 20px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg2: #252523;
+      --bg3: #2e2e2b;
+      --txt: #f0efe8;
+      --txt2: #9a9a94;
+      --txt3: #5a5a56;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.2);
+      --accent-light: #0a3d2b;
+      --accent-text: #5DCAA5;
+      --warn-light: #3d2a08;
+      --warn-text: #FAC775;
+      --danger-light: #3d1212;
+    }
+  }
+
+  html { -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--txt);
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+  }
+
+  /* Header */
+  .header {
+    padding: 52px 20px 16px;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: rgba(255,255,255,0.92);
+  }
+  @media (prefers-color-scheme: dark) {
+    .header { background: rgba(28,28,26,0.92); }
+  }
+  .header-inner { max-width: 600px; margin: 0 auto; display: flex; align-items: baseline; justify-content: space-between; }
+  .header h1 { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 400; }
+  .header-sub { font-size: 12px; color: var(--txt2); }
+
+  /* Tab bar */
+  .tabbar {
+    position: fixed;
+    bottom: 0;
+    left: 0; right: 0;
+    background: var(--bg);
+    border-top: 0.5px solid var(--border);
+    display: flex;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    z-index: 200;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: rgba(255,255,255,0.95);
+  }
+  @media (prefers-color-scheme: dark) {
+    .tabbar { background: rgba(28,28,26,0.95); }
+  }
+  .tab-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 4px 8px;
+    gap: 3px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--txt3);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 500;
+    transition: color 0.15s;
+    -webkit-appearance: none;
+  }
+  .tab-btn.active { color: var(--accent); }
+  .tab-icon { font-size: 20px; line-height: 1; }
+
+  /* Content */
+  .content { max-width: 600px; margin: 0 auto; padding: 20px 16px 120px; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--r);
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .card-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--txt3);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 12px;
+  }
+
+  /* Week navigation */
+  .week-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .week-info { flex: 1; }
+  .week-title { font-size: 17px; font-weight: 500; line-height: 1.2; }
+  .week-sub { font-size: 13px; color: var(--txt2); margin-top: 3px; line-height: 1.3; }
+  .week-btns { display: flex; gap: 6px; }
+  .nav-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 0.5px solid var(--border2);
+    background: none;
+    color: var(--txt);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-appearance: none;
+  }
+  .nav-btn:active { background: var(--bg2); }
+
+  /* Session blocks */
+  .session-block { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; }
+  .session-block:last-child { margin-bottom: 0; }
+  .time-tag {
+    background: var(--bg2);
+    border-radius: var(--rm);
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--txt2);
+    white-space: nowrap;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+  .session-text { font-size: 14px; line-height: 1.5; color: var(--txt); }
+
+  /* Lessons */
+  .lesson-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 0.5px solid var(--border);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .lesson-row:last-child { border-bottom: none; }
+  .lesson-row:active { opacity: 0.6; }
+  .check-circle {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border2);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .check-circle.done { background: var(--accent); border-color: var(--accent); }
+  .check-circle.done::after {
+    content: '';
+    width: 6px; height: 10px;
+    border: 2px solid #fff;
+    border-top: none; border-left: none;
+    transform: rotate(45deg) translateY(-1px);
+  }
+  .lesson-body { flex: 1; min-width: 0; }
+  .lesson-name { font-size: 14px; font-weight: 500; }
+  .lesson-name.done { text-decoration: line-through; color: var(--txt3); }
+  .lesson-meta { font-size: 12px; color: var(--txt2); margin-top: 1px; }
+  .l-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+  .l-badge.done { background: var(--accent-light); color: var(--accent-text); }
+  .l-badge.pending { background: var(--bg2); color: var(--txt3); }
+
+  /* Criteria */
+  .criteria-row { display: flex; gap: 10px; padding: 7px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; line-height: 1.4; align-items: flex-start; }
+  .criteria-row:last-child { border-bottom: none; }
+  .criteria-tick { color: var(--accent); font-weight: 500; flex-shrink: 0; }
+
+  /* Alarm */
+  .alarm-card {
+    border-left: 3px solid var(--warn);
+    border-radius: 0 var(--r) var(--r) 0;
+  }
+  .alarm-row { display: flex; gap: 10px; padding: 7px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; line-height: 1.4; }
+  .alarm-row:last-child { border-bottom: none; }
+  .alarm-dot { color: var(--warn); font-weight: 700; flex-shrink: 0; }
+
+  /* Note */
+  textarea {
+    width: 100%;
+    min-height: 80px;
+    padding: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--rm);
+    background: var(--bg2);
+    color: var(--txt);
+    resize: vertical;
+    -webkit-appearance: none;
+    appearance: none;
+    outline: none;
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--txt3); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-radius: var(--rm);
+    border: 0.5px solid var(--border2);
+    background: none;
+    color: var(--txt);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-appearance: none;
+    transition: background 0.15s;
+  }
+  .btn:active { background: var(--bg2); transform: scale(0.98); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:active { background: var(--accent-dark); }
+  .btn.danger { border-color: var(--danger); color: var(--danger); }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+  /* Stats */
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat-card { background: var(--bg2); border-radius: var(--rm); padding: 14px 10px; text-align: center; }
+  .stat-num { font-size: 26px; font-weight: 500; line-height: 1; }
+  .stat-lbl { font-size: 11px; color: var(--txt2); margin-top: 4px; }
+
+  /* Progress bars */
+  .prog-section { margin-bottom: 16px; }
+  .prog-section:last-child { margin-bottom: 0; }
+  .prog-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .prog-name { font-size: 13px; font-weight: 500; }
+  .prog-bar { height: 5px; background: var(--bg2); border-radius: 3px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s; }
+  .prog-sub { font-size: 11px; color: var(--txt2); margin-top: 4px; }
+
+  /* Badge */
+  .badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .badge.done { background: var(--accent-light); color: var(--accent-text); }
+  .badge.current { background: var(--warn-light); color: var(--warn-text); }
+  .badge.pending { background: var(--bg2); color: var(--txt3); }
+
+  /* History */
+  .hist-row { padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+  .hist-row:last-child { border-bottom: none; }
+  .hist-date { font-size: 11px; color: var(--txt2); margin-bottom: 3px; }
+  .hist-note { font-size: 13px; line-height: 1.4; }
+  .hist-empty { font-size: 13px; color: var(--txt3); text-align: center; padding: 20px 0; }
+
+  /* Programa */
+  .bloque-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--r); padding: 16px 18px; margin-bottom: 10px; }
+  .bloque-header { margin-bottom: 12px; }
+  .bloque-num { font-size: 11px; color: var(--txt3); font-weight: 500; text-transform: uppercase; letter-spacing: .05em; }
+  .bloque-title { font-size: 15px; font-weight: 500; margin-top: 2px; }
+  .bloque-obj { font-size: 12px; color: var(--txt2); margin-top: 3px; }
+  .bloque-lesson { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+  .bloque-lesson:last-child { border-bottom: none; }
+  .bl-tick { font-weight: 500; flex-shrink: 0; width: 14px; }
+  .bl-tick.done { color: var(--accent); }
+  .bl-tick.pending { color: var(--border2); }
+
+  /* Drive status */
+  .drive-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: var(--rm);
+    border: 0.5px solid var(--border);
+    background: var(--bg2);
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+  .drive-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .drive-dot.on { background: var(--accent); }
+  .drive-dot.off { background: var(--txt3); }
+  .drive-dot.loading { background: var(--warn); animation: blink 1s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .drive-txt { flex: 1; color: var(--txt2); }
+  .drive-action { font-size: 12px; font-weight: 500; color: var(--accent); cursor: pointer; white-space: nowrap; }
+
+  /* Settings */
+  .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 0.5px solid var(--border); }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label { font-size: 14px; }
+  .setting-sub { font-size: 12px; color: var(--txt2); margin-top: 2px; }
+  select {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 6px 10px;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--rm);
+    background: var(--bg2);
+    color: var(--txt);
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  /* Guide */
+  .guide-card { background: var(--accent-light); border: 0.5px solid var(--accent); border-radius: var(--r); padding: 16px 18px; margin-bottom: 12px; }
+  .guide-title { font-size: 13px; font-weight: 500; color: var(--accent-text); margin-bottom: 8px; }
+  .guide-steps { font-size: 13px; color: var(--txt); line-height: 1.7; }
+  .guide-steps ol { padding-left: 1.2rem; }
+  .guide-steps code { background: rgba(0,0,0,0.08); padding: 1px 5px; border-radius: 4px; font-family: monospace; font-size: 12px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 72px);
+    left: 50%; transform: translateX(-50%);
+    background: var(--txt);
+    color: var(--bg);
+    padding: 10px 18px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  input[type="file"] { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <h1>Método Sagreras</h1>
+    <span class="header-sub" id="header-week">Semana 1</span>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- SESIÓN -->
+  <div class="screen active" id="screen-sesion">
+    <div class="drive-bar" id="drive-bar">
+      <div class="drive-dot off" id="drive-dot"></div>
+      <span class="drive-txt" id="drive-txt">Sin conexión a Drive</span>
+      <span class="drive-action" id="drive-action" onclick="connectDrive()">Conectar</span>
+    </div>
+
+    <div class="week-nav">
+      <div class="week-info">
+        <div class="week-title" id="wk-title">Semana 1 · Bloque 1</div>
+        <div class="week-sub" id="wk-sub">Recuperar la mano derecha</div>
+      </div>
+      <div class="week-btns">
+        <button class="nav-btn" onclick="changeWeek(-1)">‹</button>
+        <button class="nav-btn" onclick="changeWeek(1)">›</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Estructura de la sesión · 15–20 min</div>
+      <div class="session-block">
+        <span class="time-tag">5 min</span>
+        <span class="session-text" id="seg1"></span>
+      </div>
+      <div class="session-block">
+        <span class="time-tag">10 min</span>
+        <span class="session-text" id="seg2"></span>
+      </div>
+      <div class="session-block">
+        <span class="time-tag">5 min</span>
+        <span class="session-text" id="seg3"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Lecciones de esta semana</div>
+      <div id="lesson-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Criterios para avanzar</div>
+      <div id="criteria-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Nota de sesión</div>
+      <textarea id="session-note" placeholder="¿Qué ha funcionado? ¿Qué tensión notas? ¿Qué quieres trabajar más..."></textarea>
+      <div class="btn-row">
+        <button class="btn primary" onclick="saveSession()">Guardar sesión</button>
+        <button class="btn" onclick="document.getElementById('session-note').value=''">Limpiar</button>
+      </div>
+    </div>
+
+    <div class="card alarm-card">
+      <div class="card-label">Señales de alarma</div>
+      <div class="alarm-row"><span class="alarm-dot">!</span><span>Dolor o tensión en muñeca, antebrazo u hombro — para y descansa.</span></div>
+      <div class="alarm-row"><span class="alarm-dot">!</span><span>Uñas demasiado cortas o largas — afectan directamente al sonido y la técnica.</span></div>
+      <div class="alarm-row"><span class="alarm-dot">!</span><span>Pulgar derecho cruzando el eje de la guitarra — mal hábito muy frecuente en autodidactas.</span></div>
+      <div class="alarm-row"><span class="alarm-dot">!</span><span>Avanzar una lección sin cumplir los criterios — construyes sobre base inestable.</span></div>
+    </div>
+  </div>
+
+  <!-- PROGRESO -->
+  <div class="screen" id="screen-progreso">
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num" id="st-sesiones">0</div><div class="stat-lbl">Sesiones</div></div>
+      <div class="stat-card"><div class="stat-num" id="st-lecciones">0</div><div class="stat-lbl">Lecciones</div></div>
+      <div class="stat-card"><div class="stat-num" id="st-semana">1</div><div class="stat-lbl">Semana</div></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Por bloque</div>
+      <div id="block-progress"></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Historial de sesiones</div>
+      <div id="session-history"></div>
+    </div>
+  </div>
+
+  <!-- PROGRAMA -->
+  <div class="screen" id="screen-programa">
+    <div id="programa-list"></div>
+  </div>
+
+  <!-- AJUSTES -->
+  <div class="screen" id="screen-ajustes">
+    <div class="card">
+      <div class="card-label">Google Drive</div>
+      <p style="font-size:13px;color:var(--txt2);margin-bottom:12px;">Tu progreso se guarda en <strong>sagreras_tracker.json</strong> en tu Google Drive. Accesible desde cualquier dispositivo.</p>
+      <div id="drive-status-detail" style="font-size:13px;color:var(--txt2);margin-bottom:12px;">Estado: desconectado</div>
+      <div class="btn-row">
+        <button class="btn primary" id="drive-main-btn" onclick="connectDrive()">Conectar Drive</button>
+        <button class="btn" onclick="exportJSON()">Exportar JSON</button>
+        <button class="btn" onclick="document.getElementById('import-file').click()">Importar JSON</button>
+      </div>
+      <input type="file" id="import-file" accept=".json" onchange="handleImport(event)">
+    </div>
+
+    <div id="drive-guide" style="display:none" class="guide-card">
+      <div class="guide-title">Cómo configurar Google Drive</div>
+      <div class="guide-steps">
+        <ol>
+          <li>Ve a <code>console.cloud.google.com</code></li>
+          <li>Crea un proyecto nuevo</li>
+          <li>Habilita la <strong>Google Drive API</strong></li>
+          <li>Crea credenciales → OAuth 2.0 → App web</li>
+          <li>Añade tu URL de GitHub Pages como origen autorizado</li>
+          <li>Copia el <strong>Client ID</strong> y pégalo abajo</li>
+        </ol>
+        <div style="margin-top:12px">
+          <label style="font-size:12px;color:var(--txt2);display:block;margin-bottom:4px;">Client ID de Google</label>
+          <input type="text" id="client-id-input" placeholder="xxxxxxxx.apps.googleusercontent.com"
+            style="width:100%;padding:8px 10px;border:0.5px solid var(--border2);border-radius:var(--rm);background:var(--bg2);color:var(--txt);font-family:'DM Sans',sans-serif;font-size:13px;-webkit-appearance:none;">
+          <button class="btn primary" style="margin-top:8px" onclick="saveClientId()">Guardar Client ID</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Semana actual</div>
+      <div class="setting-row">
+        <div><div class="setting-label">Semana</div><div class="setting-sub">Ajusta si retomas el programa</div></div>
+        <select id="week-select" onchange="setWeek(parseInt(this.value))"></select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Datos</div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" style="color:var(--danger)">Reiniciar progreso</div>
+          <div class="setting-sub">Borra sesiones y lecciones. No se puede deshacer.</div>
+        </div>
+        <button class="btn danger" onclick="resetProgress()">Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<!-- Tab bar -->
+<nav class="tabbar">
+  <button class="tab-btn active" id="tab-sesion" onclick="showScreen('sesion')">
+    <span class="tab-icon">♩</span>Sesión
+  </button>
+  <button class="tab-btn" id="tab-progreso" onclick="showScreen('progreso')">
+    <span class="tab-icon">◎</span>Progreso
+  </button>
+  <button class="tab-btn" id="tab-programa" onclick="showScreen('programa')">
+    <span class="tab-icon">≡</span>Programa
+  </button>
+  <button class="tab-btn" id="tab-ajustes" onclick="showScreen('ajustes')">
+    <span class="tab-icon">⚙</span>Ajustes
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+const PROGRAMA = [
+  {
+    bloque:1, titulo:"Recuperar la mano derecha", semanas:[1,2,3,4],
+    objetivo:"Pulsación limpia, posición estable, independencia i-m-a",
+    seg1:"Posición y calentamiento. Arpegio libre sobre cuerdas al aire — sin presionar, muñeca relajada.",
+    seg2:"Lecciones del Cuaderno 1. Una o dos lecciones por sesión hasta que suenen limpias.",
+    seg3:"Escucha activa. Busca en YouTube la pieza que trabajaste hoy y escúchala con atención.",
+    lecciones:[
+      {id:"1-1", n:"Lecciones 1–3", d:"Cuaderno 1 · Primeras posiciones, cuerdas al aire"},
+      {id:"1-2", n:"Lecciones 4–6", d:"Cuaderno 1 · Pulsación p-i-m, ejercicios básicos"},
+      {id:"1-3", n:"Lecciones 7–9", d:"Cuaderno 1 · Melodía en primera cuerda"},
+      {id:"1-4", n:"Lecciones 10–12", d:"Cuaderno 1 · Dos cuerdas simultáneas"},
+      {id:"1-5", n:"Lecciones 13–15", d:"Cuaderno 1 · Arpegios simples p-i-m-a"},
+    ],
+    criterios:[
+      "Muñeca derecha relajada y sin tensión visible",
+      "Pulsación clara: cada nota suena sin apagar la anterior",
+      "Postura estable durante toda la sesión",
+      "Tempo lento pero regular — sin aceleraciones involuntarias",
+    ]
+  },
+  {
+    bloque:2, titulo:"Mano izquierda", semanas:[5,6,7,8],
+    objetivo:"Pisado limpio, ligados, primeras posiciones",
+    seg1:"Calentamiento con arpegios del bloque anterior — 3 minutos, sin prisa.",
+    seg2:"Lecciones Cuadernos 1–2. Foco en limpieza del pisado, no en velocidad.",
+    seg3:"Practica ligados ascendentes y descendentes fuera de las lecciones.",
+    lecciones:[
+      {id:"2-1", n:"Lecciones 16–18", d:"Cuaderno 1 · Introducción mano izquierda"},
+      {id:"2-2", n:"Lecciones 19–22", d:"Cuaderno 1 · Acordes básicos, coordinación"},
+      {id:"2-3", n:"Lecciones 23–26", d:"Cuaderno 1 · Ligados ascendentes"},
+      {id:"2-4", n:"Lecciones 27–30", d:"Cuaderno 1 · Ligados descendentes"},
+      {id:"2-5", n:"Lecciones 1–4", d:"Cuaderno 2 · Consolidación posición, nuevas melodías"},
+    ],
+    criterios:[
+      "Cada nota pisada suena clara, sin zumbidos",
+      "Ligados audibles sin golpe exagerado",
+      "Cambio de posición sin pausa visible",
+      "No contraer el pulgar izquierdo al pisar",
+    ]
+  },
+  {
+    bloque:3, titulo:"Coordinación de ambas manos", semanas:[9,10,11,12],
+    objetivo:"Sincronía, cambios de acorde, fluidez melódica",
+    seg1:"Calentamiento libre 3 min. Elige un ejercicio favorito de bloques anteriores.",
+    seg2:"Lecciones Cuaderno 2. Trabaja con metrónomo a tempo muy lento.",
+    seg3:"Repaso: toca de memoria una lección dominada del bloque 1 o 2.",
+    lecciones:[
+      {id:"3-1", n:"Lecciones 5–8", d:"Cuaderno 2 · Melodía y acompañamiento"},
+      {id:"3-2", n:"Lecciones 9–12", d:"Cuaderno 2 · Cambios de posición lentos"},
+      {id:"3-3", n:"Lecciones 13–16", d:"Cuaderno 2 · Frases musicales completas"},
+      {id:"3-4", n:"Lecciones 17–20", d:"Cuaderno 2 · Dinámica p/f, expressivo"},
+      {id:"3-5", n:"Lecciones 21–24", d:"Cuaderno 2 · Piezas cortas con las dos manos"},
+    ],
+    criterios:[
+      "Ambas manos arrancan y paran juntas",
+      "El tempo no baja en los cambios de acorde",
+      "Diferencia audible entre piano y forte",
+      "Al menos una lección memorizada de principio a fin",
+    ]
+  },
+  {
+    bloque:4, titulo:"Barré y primeras piezas", semanas:[13,14,15,16],
+    objetivo:"Barré básico, primeras piezas completas de principio a fin",
+    seg1:"Calentamiento 3 min. Barré en primer traste: aguanta 20 segundos, suelta, repite x3.",
+    seg2:"Lecciones Cuadernos 2–3. Foco en barré limpio y piezas completas.",
+    seg3:"Toca una pieza completa del bloque anterior de memoria, de principio a fin sin parar.",
+    lecciones:[
+      {id:"4-1", n:"Lecciones 25–28", d:"Cuaderno 2 · Introducción al barré parcial"},
+      {id:"4-2", n:"Lecciones 29–32", d:"Cuaderno 2 · Barré en distintos trastes"},
+      {id:"4-3", n:"Lecciones 1–4", d:"Cuaderno 3 · Piezas con barré completo"},
+      {id:"4-4", n:"Lecciones 5–8", d:"Cuaderno 3 · Escalas y ornamentos básicos"},
+      {id:"4-5", n:"Lecciones 9–12", d:"Cuaderno 3 · Primera pieza completa de concierto"},
+    ],
+    criterios:[
+      "Barré sin zumbidos en todas las cuerdas",
+      "Piezas tocadas de principio a fin sin parar",
+      "Tempo estable con metrónomo",
+      "Postura mantenida sin tensión en 15 min completos",
+    ]
+  },
+];
+
+let S = {
+  week: 1,
+  completed: {},
+  sessions: [],
+  driveToken: null,
+  driveFileId: null,
+  driveConnected: false,
+  clientId: null,
+};
+
+function getBlock(w){ return PROGRAMA.find(b=>b.semanas.includes(w)) || PROGRAMA[0]; }
+function completedCount(){ return Object.values(S.completed).filter(Boolean).length; }
+
+function saveLocal(){
+  try{ localStorage.setItem('sagreras_v2', JSON.stringify(S)); }catch(e){}
+}
+function loadLocal(){
+  try{
+    const d = localStorage.getItem('sagreras_v2');
+    if(d){ Object.assign(S, JSON.parse(d)); return true; }
+  }catch(e){}
+  return false;
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+function showScreen(name){
+  ['sesion','progreso','programa','ajustes'].forEach(n=>{
+    document.getElementById('screen-'+n).classList.toggle('active', n===name);
+    document.getElementById('tab-'+n).classList.toggle('active', n===name);
+  });
+  if(name==='progreso') renderProgress();
+  if(name==='programa') renderPrograma();
+  if(name==='ajustes'){ renderWeekSelect(); updateDriveUI(); }
+}
+
+function renderAll(){
+  const b = getBlock(S.week);
+  document.getElementById('header-week').textContent = 'Semana ' + S.week;
+  document.getElementById('wk-title').textContent = 'Semana ' + S.week + ' · Bloque ' + b.bloque;
+  document.getElementById('wk-sub').textContent = b.objetivo;
+  document.getElementById('seg1').textContent = b.seg1;
+  document.getElementById('seg2').textContent = b.seg2;
+  document.getElementById('seg3').textContent = b.seg3;
+
+  document.getElementById('lesson-list').innerHTML = b.lecciones.map(l=>`
+    <div class="lesson-row" onclick="toggleLesson('${l.id}')">
+      <div class="check-circle ${S.completed[l.id]?'done':''}"></div>
+      <div class="lesson-body">
+        <div class="lesson-name ${S.completed[l.id]?'done':''}">${l.n}</div>
+        <div class="lesson-meta">${l.d}</div>
+      </div>
+      <span class="l-badge ${S.completed[l.id]?'done':'pending'}">${S.completed[l.id]?'✓':'—'}</span>
+    </div>`).join('');
+
+  document.getElementById('criteria-list').innerHTML = b.criterios.map(c=>`
+    <div class="criteria-row"><span class="criteria-tick">✓</span><span>${c}</span></div>`).join('');
+
+  updateDriveUI();
+}
+
+function toggleLesson(id){
+  S.completed[id] = !S.completed[id];
+  saveLocal();
+  renderAll();
+  if(S.driveConnected) saveDrive();
+  toast(S.completed[id] ? 'Lección completada' : 'Lección desmarcada');
+}
+
+function changeWeek(d){
+  S.week = Math.max(1, Math.min(16, S.week + d));
+  saveLocal();
+  renderAll();
+}
+
+function setWeek(v){
+  S.week = v;
+  saveLocal();
+  renderAll();
+}
+
+function saveSession(){
+  const note = document.getElementById('session-note').value.trim();
+  const now = new Date();
+  S.sessions.push({
+    date: now.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'}),
+    week: S.week,
+    note,
+    ts: now.toISOString()
+  });
+  document.getElementById('session-note').value = '';
+  saveLocal();
+  if(S.driveConnected) saveDrive();
+  toast('Sesión guardada');
+  showScreen('progreso');
+}
+
+function renderProgress(){
+  document.getElementById('st-sesiones').textContent = S.sessions.length;
+  document.getElementById('st-lecciones').textContent = completedCount();
+  document.getElementById('st-semana').textContent = S.week;
+
+  document.getElementById('block-progress').innerHTML = PROGRAMA.map(b=>{
+    const total = b.lecciones.length;
+    const done = b.lecciones.filter(l=>S.completed[l.id]).length;
+    const pct = Math.round(done/total*100);
+    const isCurrent = b.semanas.includes(S.week);
+    return `<div class="prog-section">
+      <div class="prog-header">
+        <span class="prog-name">Bloque ${b.bloque} — ${b.titulo}</span>
+        <span class="badge ${isCurrent?'current':done===total?'done':'pending'}">${isCurrent?'actual':done===total?'completo':'pendiente'}</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+      <div class="prog-sub">${done}/${total} lecciones · ${pct}%</div>
+    </div>`;
+  }).join('');
+
+  const hist = document.getElementById('session-history');
+  if(S.sessions.length===0){
+    hist.innerHTML = '<div class="hist-empty">Aún no hay sesiones guardadas.</div>';
+    return;
+  }
+  hist.innerHTML = S.sessions.slice(-15).reverse().map(s=>`
+    <div class="hist-row">
+      <div class="hist-date">${s.date} · Semana ${s.week}</div>
+      <div class="hist-note">${s.note || '<span style="color:var(--txt3)">Sin nota</span>'}</div>
+    </div>`).join('');
+}
+
+function renderPrograma(){
+  document.getElementById('programa-list').innerHTML = PROGRAMA.map(b=>`
+    <div class="bloque-card">
+      <div class="bloque-header">
+        <div class="bloque-num">Bloque ${b.bloque} · Semanas ${b.semanas[0]}–${b.semanas[b.semanas.length-1]}</div>
+        <div class="bloque-title">${b.titulo}</div>
+        <div class="bloque-obj">${b.objetivo}</div>
+      </div>
+      ${b.lecciones.map(l=>`
+        <div class="bloque-lesson">
+          <span class="bl-tick ${S.completed[l.id]?'done':'pending'}">${S.completed[l.id]?'✓':'○'}</span>
+          <span style="${S.completed[l.id]?'color:var(--txt3)':''}">${l.n}</span>
+          <span style="color:var(--txt3);margin-left:auto;font-size:12px">${l.d.split(' · ')[1]||''}</span>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function renderWeekSelect(){
+  const sel = document.getElementById('week-select');
+  sel.innerHTML = Array.from({length:16},(_,i)=>
+    `<option value="${i+1}" ${S.week===i+1?'selected':''}>Semana ${i+1}</option>`).join('');
+}
+
+function exportJSON(){
+  const b = new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b);
+  a.download = 'sagreras_tracker.json';
+  a.click();
+  toast('JSON exportado');
+}
+
+function handleImport(e){
+  const f = e.target.files[0]; if(!f)return;
+  const r = new FileReader();
+  r.onload = ev=>{
+    try{
+      Object.assign(S, JSON.parse(ev.target.result));
+      saveLocal();
+      renderAll();
+      toast('Progreso importado correctamente');
+    }catch(err){ alert('Error al leer el archivo.'); }
+  };
+  r.readAsText(f);
+}
+
+function resetProgress(){
+  if(!confirm('¿Seguro? Se borrarán todas las sesiones y lecciones completadas. No se puede deshacer.'))return;
+  S.completed = {}; S.sessions = []; S.week = 1;
+  saveLocal();
+  if(S.driveConnected) saveDrive();
+  renderAll();
+  toast('Progreso reiniciado');
+}
+
+function saveClientId(){
+  const v = document.getElementById('client-id-input').value.trim();
+  if(!v){ alert('Introduce un Client ID válido.'); return; }
+  S.clientId = v;
+  saveLocal();
+  toast('Client ID guardado. Pulsa Conectar Drive.');
+  document.getElementById('drive-guide').style.display = 'none';
+}
+
+function updateDriveUI(){
+  const dot = document.getElementById('drive-dot');
+  const txt = document.getElementById('drive-txt');
+  const act = document.getElementById('drive-action');
+  const det = document.getElementById('drive-status-detail');
+  const btn = document.getElementById('drive-main-btn');
+  if(S.driveConnected){
+    dot.className = 'drive-dot on';
+    txt.textContent = 'Drive sincronizado';
+    act.textContent = 'Desconectar';
+    act.onclick = disconnectDrive;
+    det.textContent = 'Estado: conectado · sagreras_tracker.json en tu Drive';
+    if(btn){ btn.textContent = 'Desconectar Drive'; btn.onclick = disconnectDrive; }
+  } else {
+    dot.className = 'drive-dot off';
+    txt.textContent = 'Sin conexión a Drive';
+    act.textContent = 'Conectar';
+    act.onclick = connectDrive;
+    det.textContent = 'Estado: desconectado — los datos se guardan localmente';
+    if(btn){ btn.textContent = 'Conectar Drive'; btn.onclick = connectDrive; }
+  }
+}
+
+function connectDrive(){
+  const clientId = S.clientId || 'YOUR_GOOGLE_CLIENT_ID';
+  if(clientId === 'YOUR_GOOGLE_CLIENT_ID'){
+    document.getElementById('drive-guide').style.display = 'block';
+    showScreen('ajustes');
+    return;
+  }
+  const dot = document.getElementById('drive-dot');
+  const txt = document.getElementById('drive-txt');
+  dot.className = 'drive-dot loading';
+  txt.textContent = 'Conectando...';
+
+  if(typeof google === 'undefined' || !google.accounts){
+    dot.className = 'drive-dot off';
+    txt.textContent = 'Error cargando Google. Recarga la página.';
+    return;
+  }
+
+  const tc = google.accounts.oauth2.initTokenClient({
+    client_id: clientId,
+    scope: 'https://www.googleapis.com/auth/drive.file',
+    callback: (resp)=>{
+      if(resp.error){ dot.className='drive-dot off'; txt.textContent='Error al conectar'; return; }
+      S.driveToken = resp.access_token;
+      S.driveConnected = true;
+      saveLocal();
+      updateDriveUI();
+      loadDrive();
+      toast('Google Drive conectado');
+    }
+  });
+  tc.requestAccessToken();
+}
+
+function disconnectDrive(){
+  S.driveConnected = false; S.driveToken = null; S.driveFileId = null;
+  saveLocal();
+  updateDriveUI();
+  toast('Drive desconectado');
+}
+
+async function saveDrive(){
+  if(!S.driveToken) return;
+  const data = JSON.stringify(S);
+  try{
+    if(S.driveFileId){
+      await fetch(`https://www.googleapis.com/upload/drive/v3/files/${S.driveFileId}?uploadType=media`,{
+        method:'PATCH',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.driveToken},
+        body: data
+      });
+    } else {
+      const mr = await fetch('https://www.googleapis.com/drive/v3/files',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.driveToken},
+        body: JSON.stringify({name:'sagreras_tracker.json',mimeType:'application/json'})
+      });
+      const mj = await mr.json();
+      S.driveFileId = mj.id;
+      saveLocal();
+      await fetch(`https://www.googleapis.com/upload/drive/v3/files/${mj.id}?uploadType=media`,{
+        method:'PATCH',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.driveToken},
+        body: data
+      });
+    }
+  }catch(e){ console.warn('Drive save error', e); }
+}
+
+async function loadDrive(){
+  if(!S.driveToken) return;
+  try{
+    const r = await fetch("https://www.googleapis.com/drive/v3/files?q=name%3D'sagreras_tracker.json'&spaces=drive",
+      {headers:{'Authorization':'Bearer '+S.driveToken}});
+    const j = await r.json();
+    if(j.files && j.files.length > 0){
+      S.driveFileId = j.files[0].id;
+      const fr = await fetch(`https://www.googleapis.com/drive/v3/files/${S.driveFileId}?alt=media`,
+        {headers:{'Authorization':'Bearer '+S.driveToken}});
+      const d = await fr.json();
+      Object.assign(S, d);
+      saveLocal();
+      renderAll();
+      toast('Progreso cargado desde Drive');
+    } else {
+      saveDrive();
+    }
+  }catch(e){ console.warn('Drive load error', e); }
+}
+
+loadLocal();
+renderAll();
+</script>
+</body>
+</html>
